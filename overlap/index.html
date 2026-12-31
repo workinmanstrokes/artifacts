@@ -215,8 +215,11 @@ input:focus,select:focus{outline:2px solid var(--focus);outline-offset:1px;borde
 
   var cap; // undefined = loading, null = unavailable, obj = ready
   if(window.claude&&window.claude.use){
-    window.claude.use("artifact").then(function(c){cap=c;if(!c)note("Sharing isn’t available on this view — changes stay on this screen.");},function(){cap=null});
-  }else{cap=null}
+    window.claude.use("artifact").then(function(c){cap=c;if(!c)note("Sharing isn’t available on this view — changes save locally in this browser.");},function(){cap=null});
+  }else{
+    cap=null;
+    try{var saved=lsGet("ap:state");if(saved){var parsed=JSON.parse(saved);if(parsed&&Array.isArray(parsed.days)&&Array.isArray(parsed.responses))STATE=parsed}}catch(e){}
+  }
 
   function note(m){v.roMsg=m;if($("#root")&&!v.busy)render()}
 
@@ -395,7 +398,7 @@ input:focus,select:focus{outline:2px solid var(--focus);outline-offset:1px;borde
   function bodyHTML(s){
     var R=responses(s),total=R.length,mx=matrix(s,R),best=bestInfo(s,mx,R,total);
     var pane=v.mode==="setup"?setupHTML(s):v.mode==="mine"?mineHTML(s):groupHTML(s);
-    var savenote=v.busy?'<span class="dot"></span><span class="saving">saving…</span>':(cap===null?'<span class="dot"></span><span>local only</span>':"");
+    var savenote=v.busy?'<span class="dot"></span><span class="saving">saving…</span>':(cap===null?'<span class="dot"></span><span>saved locally</span>':"");
     return '<div class="wrap'+(v.busy?" busy":"")+'">'
       +'<header class="masthead">'
       +'<p class="kicker">Group availability</p>'
@@ -451,23 +454,23 @@ input:focus,select:focus{outline:2px solid var(--focus);outline-offset:1px;borde
     next.updatedAt=nowISO();
 
     if(!window.claude||!window.claude.use||cap===null){
-      STATE=next;render();return;
+      STATE=next;lsSet("ap:state",JSON.stringify(next));render();return;
     }
     v.busy=true;render();
     try{sessionStorage.setItem("ap:after",JSON.stringify({mode:(opts&&opts.mode)||"group",scrollY:window.scrollY}))}catch(e){}
 
     Promise.resolve(cap!==undefined?cap:window.claude.use("artifact")).then(function(c){
       cap=c;
-      if(!c){v.busy=false;STATE=next;note("Sharing isn’t available here — saved to this screen only.");return}
+      if(!c){v.busy=false;STATE=next;lsSet("ap:state",JSON.stringify(next));note("Sharing isn’t available here — saved locally in this browser.");return}
       return c.publish(renderDoc(next)).then(function(){/* view reloads */});
     }).catch(function(e){
       v.busy=false;
       var code=e&&e.code;
       if(code==="conflict"){return;/* reloading to winner */}
       if(code==="not_writer"||code==="not_granted"||code==="not_declared"||code==="capability_disabled"||code==="consent_required"){
-        STATE=next;note("This view is read-only — your change stays on this screen and isn’t shared.");return;
+        STATE=next;lsSet("ap:state",JSON.stringify(next));note("This view is read-only — your change is saved locally in this browser and isn’t shared.");return;
       }
-      STATE=next;note("Couldn’t save ("+(code||"error")+"). Your change stays on this screen.");
+      STATE=next;lsSet("ap:state",JSON.stringify(next));note("Couldn’t save ("+(code||"error")+"). Your change is saved locally in this browser.");
     });
   }
 

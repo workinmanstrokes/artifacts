@@ -338,8 +338,10 @@
     if (window.claude && typeof window.claude.use === "function") {
       window.claude.use("db").then(function (db) {
         if (!db) return;
+        VV.dbOnline = true;
         VV.engine.setDb(db);
         startSyndicateSubscriptions();
+        if (ui.tab === "syndicate" || ui.tab === "stats") renderTab(ui.tab);
       }).catch(function () {});
     }
   }
