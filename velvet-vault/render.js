@@ -155,18 +155,23 @@ var VV = window.VV || {};
     var html = '<div class="eyebrow">Syndicate</div><h1 class="page-title">' + (joined ? esc(joined.name) : 'Find your syndicate') + '</h1>';
 
     if (!joined) {
+      if (!VV.dbOnline) {
+        html += '<div class="panel"><div class="panel-title">Unavailable offline</div><p class="fine">Syndicates require the Claude runtime shared database (window.claude.use(\'db\')), which isn’t available on this host.</p></div>';
+      }
       html += '<p class="page-copy">Every spin banks war points for whichever syndicate you run with. Found one or join an existing family below.</p>';
       html += '<div class="panel"><div class="panel-title">Found a syndicate</div>' +
-        '<label class="field"><label>Name</label><input id="syn-name" placeholder="e.g. The Ivory Room" value="' + esc(draft.name) + '"></label>' +
-        '<label class="field"><label>Tag (3–5 letters)</label><input id="syn-tag" maxlength="5" placeholder="IVORY" value="' + esc(draft.tag) + '"></label>' +
+        '<label class="field"><label>Name</label><input id="syn-name" placeholder="e.g. The Ivory Room" value="' + esc(draft.name) + '"' + (VV.dbOnline ? '' : ' disabled') + '></label>' +
+        '<label class="field"><label>Tag (3–5 letters)</label><input id="syn-tag" maxlength="5" placeholder="IVORY" value="' + esc(draft.tag) + '"' + (VV.dbOnline ? '' : ' disabled') + '></label>' +
         '<div class="field"><label>Color</label><div class="swatch-row">' +
         VV.SYN_COLORS.map(function (c) { return '<span class="swatch' + (draft.color === c ? ' active' : '') + '" style="background:' + c + '" data-action="pick-color" data-color="' + c + '"></span>'; }).join('') +
         '</div></div>' +
         (draft.error ? '<p class="fine" style="color:var(--bad)">' + esc(draft.error) + '</p>' : '') +
-        '<button class="btn btn-brass btn-block" data-action="create-syndicate">Found syndicate</button></div>';
+        '<button class="btn btn-brass btn-block" data-action="create-syndicate"' + (VV.dbOnline ? '' : ' disabled') + '>Found syndicate</button></div>';
 
       html += '<div class="panel"><div class="panel-title">Join an existing syndicate</div>';
-      if (!roster || !roster.length) {
+      if (!VV.dbOnline) {
+        html += '<div class="war-empty">Unavailable outside the Claude runtime.</div>';
+      } else if (!roster || !roster.length) {
         html += '<div class="war-empty">No syndicates yet — be the first to found one.</div>';
       } else {
         html += '<div class="list">' + roster.map(function (r) {
@@ -195,7 +200,9 @@ var VV = window.VV || {};
     }
 
     html += '<div class="panel"><div class="panel-title">This week’s war standings</div>';
-    if (!warRows || !warRows.length) {
+    if (!VV.dbOnline) {
+      html += '<div class="war-empty">War standings require the Claude runtime shared database and are unavailable here.</div>';
+    } else if (!warRows || !warRows.length) {
       html += '<div class="war-empty">No syndicate has banked war points yet this week.</div>';
     } else {
       warRows.forEach(function (row, i) {
@@ -222,6 +229,7 @@ var VV = window.VV || {};
 
   // ---------------- stats ----------------
   function highRollersHtml(rows) {
+    if (!VV.dbOnline) return '<div class="war-empty">High Rollers leaderboard requires the Claude runtime shared database and is unavailable here.</div>';
     if (!rows || !rows.length) return '<div class="war-empty">No big wins on record yet — spin and set one.</div>';
     return rows.map(function (r, i) {
       var mine = r.deviceId === VV.deviceId;
